@@ -8,9 +8,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SergeyDarn/git-repos-manager/utils"
+	"github.com/SergeyDarn/git-repos-manager/env"
+	"github.com/SergeyDarn/git-repos-manager/git"
+	"github.com/SergeyDarn/go-utils/color"
+	errc "github.com/SergeyDarn/go-utils/errorcolor"
+	"github.com/SergeyDarn/go-utils/json"
+	logc "github.com/SergeyDarn/go-utils/logcolor"
 
-	"github.com/charmbracelet/log"
+	"charm.land/log/v2"
 )
 
 type JSONConfig struct {
@@ -20,23 +25,23 @@ type JSONConfig struct {
 var reposDirPermissions os.FileMode = 0o777
 
 func getReposDir() string {
-	return utils.GetReposDir()
+	return env.GetReposDir()
 }
 
 func ReadConfigJSON() JSONConfig {
-	configFile := utils.GetConfigFile()
-	return utils.ReadJSON[JSONConfig](configFile)
+	configFile := env.GetConfigFile()
+	return json.Read[JSONConfig](configFile)
 }
 
 func CreateReposDir() {
 	err := os.MkdirAll(getReposDir(), reposDirPermissions)
-	utils.CheckError(err, "error when creating repos folder")
+	errc.HandleDesc(err, "error when creating repos folder")
 }
 
 func RemoveReposDir() {
 	err := os.RemoveAll(getReposDir())
-	utils.CheckError(err, "error while trying to delete repos folder")
-	log.Debug(utils.ColorDanger("repos folder deleted before cloning"))
+	errc.HandleDesc(err, "error while trying to delete repos folder")
+	log.Debug(color.Redf("repos folder deleted before cloning"))
 }
 
 func CloneRepos(repos map[string]string, parallelCloning bool) {
@@ -65,14 +70,14 @@ func CloneRepos(repos map[string]string, parallelCloning bool) {
 	}
 
 	log.Infof(
-		utils.ColorSuccess("cloning of %d repos took %s"),
+		color.Success("cloning of %d repos took %s"),
 		len(repos),
 		time.Since(start),
 	)
 }
 
 func cloneRepo(name string, url string) {
-	if !utils.IsGitURL(url) {
+	if !git.IsGitURL(url) {
 		return
 	}
 
@@ -80,16 +85,16 @@ func cloneRepo(name string, url string) {
 	err, isRepoNotCloned := checkRepoDirStatus(repoDir)
 
 	if isRepoNotCloned {
-		utils.GitClone(name, url, repoDir)
+		git.Clone(name, url, repoDir)
 		return
 	}
 
-	utils.CheckErrorf(err, "error while reading repo %s folder", name)
+	errc.HandleDescf(err, "error while reading repo %s folder", name)
 
-	gitStatus := utils.GitDirStatus(repoDir)
+	gitStatus := git.Status(repoDir)
 	if gitStatus.String() != "" {
 		log.Warnf(
-			utils.ColorWarning(
+			color.Warn(
 				"\nthere are unsaved changes for repo \"%s\" - skipping it\n"+
 					"\n%s",
 			),
@@ -100,17 +105,17 @@ func cloneRepo(name string, url string) {
 	}
 
 	err = os.RemoveAll(repoDir)
-	utils.CheckErrorf(err, "error while trying to delete repo folder for %s", name)
+	errc.HandleDescf(err, "error while trying to delete repo folder for %s", name)
 
-	utils.GitClone(name, url, repoDir)
+	git.Clone(name, url, repoDir)
 }
 
 func PullRepos() {
 	repos, err := os.ReadDir(getReposDir())
-	utils.CheckError(err, "error reading repos folder")
+	errc.HandleDesc(err, "error reading repos folder")
 
 	for _, repo := range repos {
-		utils.GitPull(
+		git.Pull(
 			getRepoDir(repo.Name()),
 		)
 	}
@@ -118,11 +123,11 @@ func PullRepos() {
 
 func ShowReposStatus() {
 	repos, err := os.ReadDir(getReposDir())
-	utils.CheckError(err, "error reading repos folder")
+	errc.HandleDesc(err, "error reading repos folder")
 	reposWithChanges := []string{}
 
 	for _, repo := range repos {
-		gitStatus := utils.GitDirStatus(
+		gitStatus := git.Status(
 			getRepoDir(repo.Name()),
 		)
 
@@ -132,12 +137,12 @@ func ShowReposStatus() {
 	}
 
 	if len(reposWithChanges) == 0 {
-		utils.LogSuccess("you have no unsaved repos")
+		logc.Success("you have no unsaved repos")
 		return
 	}
 
 	log.Infof(
-		utils.ColorWarning("\nunsaved repos (%d):\n\n%s"),
+		color.Warn("\nunsaved repos (%d):\n\n%s"),
 		len(reposWithChanges),
 		strings.Join(reposWithChanges, "\n"),
 	)

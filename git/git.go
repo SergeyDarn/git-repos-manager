@@ -1,4 +1,5 @@
-package utils
+// Package git provides all git-related logic
+package git
 
 import (
 	"errors"
@@ -6,8 +7,16 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
-	"github.com/charmbracelet/log"
+	imageColor "image/color"
+
+	"charm.land/lipgloss/v2"
+	"charm.land/log/v2"
+
+	"github.com/SergeyDarn/git-repos-manager/env"
+	"github.com/SergeyDarn/go-utils/color"
+	errc "github.com/SergeyDarn/go-utils/errorcolor"
+	logc "github.com/SergeyDarn/go-utils/logcolor"
+
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/transport/ssh"
@@ -19,7 +28,7 @@ const (
 	tagRegexp       = `\d(\..*)+`
 )
 
-const (
+var (
 	repoColor   = lipgloss.Color("#f98b6c")
 	urlColor    = lipgloss.Color("#4a26fd")
 	tagColor    = lipgloss.Color("#ef4fa6")
@@ -27,13 +36,13 @@ const (
 	branchColor = lipgloss.Color("#03dac6")
 )
 
-func GitClone(
+func Clone(
 	repoName string,
 	repoURL string,
 	repoDirPath string,
 ) {
-	repoLog := ColorTextf("repo=%s", repoColor, repoName)
-	urlLog := ColorTextf("url=%s", urlColor, repoURL)
+	repoLog := color.Colorf("repo=%s", repoColor, repoName)
+	urlLog := color.Colorf("url=%s", urlColor, repoURL)
 	log.Debugf("cloning %s %s", repoLog, urlLog)
 
 	cleanRepoURL, commitHash, branch, tag := parseGitURL(repoURL)
@@ -53,61 +62,61 @@ func GitClone(
 	}
 
 	repo, err := git.PlainClone(repoDirPath, false, options)
-	CheckErrorf(err, "error while clonning %s", repoLog)
+	errc.HandleDescf(err, "error while clonning %s", repoLog)
 
 	if commitHash != "" {
-		GitCheckoutToCommit(repo, repoName, commitHash)
+		CheckoutToCommit(repo, repoName, commitHash)
 	}
 
 	headName := GetHeadShortName(repo, commitHash != "", tag != "")
 	headColor := getGitColor(commitHash != "", tag != "")
 
-	headLog := ColorTextf("head=%s", headColor, headName)
-	successLog := ColorSuccess("cloning successful")
-	log.Debugf("%s %s %s", successLog, repoLog, headLog)
+	headLog := color.Colorf("head=%s", headColor, headName)
+	sucoloressLog := color.Success("cloning successful")
+	log.Debugf("%s %s %s", sucoloressLog, repoLog, headLog)
 	fmt.Println()
 }
 
-func GitDirStatus(dirPath string) git.Status {
+func Status(dirPath string) git.Status {
 	repo, err := git.PlainOpen(dirPath)
-	CheckErrorf(err, "error while trying to open directory in git (GitDirStatus): %s", dirPath)
+	errc.HandleDescf(err, "error while trying to open directory in git (GitDirStatus): %s", dirPath)
 
 	workTree, err := repo.Worktree()
-	CheckErrorf(err, "error while getting workTree (GitDirStatus) for %s", dirPath)
+	errc.HandleDescf(err, "error while getting workTree (GitDirStatus) for %s", dirPath)
 
 	status, err := workTree.Status()
-	CheckErrorf(err, "Error while trying to get git status for %s", dirPath)
+	errc.HandleDescf(err, "Error while trying to get git status for %s", dirPath)
 
 	return status
 }
 
-func GitPull(dirPath string) {
+func Pull(dirPath string) {
 	repo, err := git.PlainOpen(dirPath)
 	if err != nil {
-		LogReadableErrorf(err, "error while trying to open directory in git (GitPull): %s", dirPath)
+		logc.ErrorDescf(err, "error while trying to open directory in git (GitPull): %s", dirPath)
 		return
 	}
 
 	head, err := repo.Head()
 	if err != nil {
-		LogReadableErrorf(err, "error while getting repo head (GitPull) for %s", dirPath)
+		logc.ErrorDescf(err, "error while getting repo head (GitPull) for %s", dirPath)
 		return
 	}
 
 	if !head.Name().IsBranch() {
-		LogWarningf("%s is not on any branch. skipping git pull", dirPath)
+		logc.Warnf("%s is not on any branch. skipping git pull", dirPath)
 		return
 	}
 
 	workTree, err := repo.Worktree()
 	if err != nil {
-		LogReadableErrorf(err, "error while getting workTree (GitPull) for %s", dirPath)
+		logc.ErrorDescf(err, "error while getting workTree (GitPull) for %s", dirPath)
 		return
 	}
 
 	remotes, err := repo.Remotes()
 	if err != nil {
-		LogReadableErrorf(err, "error while getting remotes (GitPull) for %s", dirPath)
+		logc.ErrorDescf(err, "error while getting remotes (GitPull) for %s", dirPath)
 		return
 	}
 
@@ -126,13 +135,13 @@ func GitPull(dirPath string) {
 	isUptodateErr := errors.Is(err, git.NoErrAlreadyUpToDate)
 
 	if err != nil && !isUptodateErr {
-		LogReadableErrorf(err, "git pull error for %s", dirPath)
+		logc.ErrorDescf(err, "git pull error for %s", dirPath)
 	} else {
-		LogSuccessf("successfull git pull for %s", dirPath)
+		logc.Successf("successfull git pull for %s", dirPath)
 	}
 }
 
-func GitCheckoutToCommit(
+func CheckoutToCommit(
 	repo *git.Repository,
 	repoName string,
 	commitHash string,
@@ -142,7 +151,7 @@ func GitCheckoutToCommit(
 	}
 
 	workTree, err := repo.Worktree()
-	CheckErrorf(err, "error while getting repo %s worktree before checkout", repoName)
+	errc.HandleDescf(err, "error while getting repo %s worktree before checkout", repoName)
 
 	err = workTree.Checkout(&git.CheckoutOptions{
 		Hash: plumbing.NewHash(commitHash),
@@ -150,10 +159,10 @@ func GitCheckoutToCommit(
 
 	repoLog := "repo=" + repoName
 	commitLog := "commitHash=" + commitHash
-	CheckErrorf(err, "error while trying to checkout repo=%s commitHash=%s", repoLog, commitLog)
+	errc.HandleDescf(err, "error while trying to checkout repo=%s commitHash=%s", repoLog, commitLog)
 
-	repoColorLog := ColorText(repoLog, repoColor)
-	commitColorLog := ColorText(commitLog, hashColor)
+	repoColorLog := color.Color(repoLog, repoColor)
+	commitColorLog := color.Color(commitLog, hashColor)
 	log.Debugf("sucessful checkout for %s to %s", repoColorLog, commitColorLog)
 }
 
@@ -163,7 +172,7 @@ func IsGitURL(url string) bool {
 
 func GetHeadShortName(repo *git.Repository, isCommit bool, isTag bool) string {
 	head, err := repo.Head()
-	CheckError(err, "error while getting repo head (GetHeadShortName)")
+	errc.HandleDesc(err, "error while getting repo head (GetHeadShortName)")
 
 	if isCommit {
 		return head.Hash().String()
@@ -172,7 +181,7 @@ func GetHeadShortName(repo *git.Repository, isCommit bool, isTag bool) string {
 	if isTag {
 		headTag := GetHeadTag(repo)
 		if headTag == nil {
-			ThrowErrorf("couldn't find tag for head %s (GetHeadShortName)", head.String())
+			errc.Panicf("couldn't find tag for head %s (GetHeadShortName)", head.String())
 		}
 
 		return headTag.Name().Short()
@@ -183,16 +192,16 @@ func GetHeadShortName(repo *git.Repository, isCommit bool, isTag bool) string {
 
 func GetHeadTag(repo *git.Repository) *plumbing.Reference {
 	head, err := repo.Head()
-	CheckError(err, "error while getting repo head (GetHeadTag)")
+	errc.HandleDesc(err, "error while getting repo head (GetHeadTag)")
 
 	tags, err := repo.Tags()
-	CheckError(err, "error while getting repo tags (GetHeadTag)")
+	errc.HandleDesc(err, "error while getting repo tags (GetHeadTag)")
 
 	var headTag *plumbing.Reference
 
 	tags.ForEach(func(tag *plumbing.Reference) error {
 		tagHash, err := repo.ResolveRevision(plumbing.Revision(tag.Name()))
-		CheckError(err, "error while resolving revision (GetHeadTag)")
+		errc.HandleDesc(err, "error while resolving revision (GetHeadTag)")
 
 		if *tagHash == head.Hash() {
 			headTag = tag
@@ -224,7 +233,7 @@ func parseGitURL(gitURL string) (
 	}
 
 	if (splitURL[1] == "") || (len(splitURL) > 2) {
-		ThrowErrorf("cannot properly parse url %s. aborting", gitURL)
+		errc.Panicf("cannot properly parse url %s. aborting", gitURL)
 	}
 
 	baseReference := splitURL[1]
@@ -256,17 +265,17 @@ func prepareGitReference(baseReference string) (
 	baseLog := "parsed from git url "
 
 	if commitHash != "" {
-		commitLog := ColorTextf("commitHash=%s", hashColor, commitHash)
+		commitLog := color.Colorf("commitHash=%s", hashColor, commitHash)
 		log.Debug(baseLog + commitLog)
 	}
 
 	if branch != "" {
-		branchLog := ColorTextf("branch=%s", branchColor, branch.Short())
+		branchLog := color.Colorf("branch=%s", branchColor, branch.Short())
 		log.Debug(baseLog + branchLog)
 	}
 
 	if tag != "" {
-		tagLog := ColorTextf("tag=%s", tagColor, tag.Short())
+		tagLog := color.Colorf("tag=%s", tagColor, tag.Short())
 		log.Debug(baseLog + tagLog + " ")
 	}
 
@@ -278,16 +287,16 @@ func getGitAuth(repoURL string) *ssh.PublicKeys {
 		return nil
 	}
 
-	sshKeyPath := GetSSHKeyPath()
-	sshKeyPassword := GetSSHKeyPassword()
+	sshKeyPath := env.GetSSHKeyPath()
+	sshKeyPassword := env.GetSSHKeyPassword()
 
 	auth, err := ssh.NewPublicKeysFromFile("git", sshKeyPath, sshKeyPassword)
-	CheckError(err, "error while creating ssh git auth")
+	errc.HandleDesc(err, "error while creating ssh git auth")
 
 	return auth
 }
 
-func getGitColor(isHash bool, isTag bool) lipgloss.Color {
+func getGitColor(isHash bool, isTag bool) imageColor.Color {
 	if isHash {
 		return hashColor
 	}

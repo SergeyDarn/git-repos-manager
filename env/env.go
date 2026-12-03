@@ -1,9 +1,12 @@
-package utils
+// Package env stores environmental variables
+package env
 
 import (
 	"os"
 	"path/filepath"
 
+	errc "github.com/SergeyDarn/go-utils/errorcolor"
+	logc "github.com/SergeyDarn/go-utils/logcolor"
 	"github.com/joho/godotenv"
 )
 
@@ -25,16 +28,16 @@ var envMap = map[EnvVariable]string{
 	envSSHKeyPassword: "SSH_KEY_PASSWORD",
 }
 
-func InitEnv() {
+func Init() {
 	envRoot := getEnv(envRoot)
 
 	err := godotenv.Load(filepath.Join(envRoot, ".env.local"))
 	if err != nil {
-		LogWarning("fyi: couldn't open .env.local")
+		logc.Warn("fyi: couldn't open .env.local")
 	}
 
 	err = godotenv.Load(filepath.Join(envRoot, ".env"))
-	CheckError(err, "error loading .env file")
+	errc.HandleDesc(err, "error loading .env file")
 }
 
 func GetReposDir() string {

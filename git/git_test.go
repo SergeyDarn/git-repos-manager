@@ -1,10 +1,12 @@
-package utils
+package git
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/SergeyDarn/git-repos-manager/env"
+	testc "github.com/SergeyDarn/go-utils/test"
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 )
@@ -113,7 +115,7 @@ func TestParseGitUrl(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			if test.want.error {
-				TestPanic(t, test.name, func() { parseGitURL(test.gitURL) })
+				testc.TestPanic(t, test.name, func() { parseGitURL(test.gitURL) })
 				return
 			}
 
@@ -199,7 +201,7 @@ func TestGitClone(t *testing.T) {
 		}},
 	}
 
-	InitEnv()
+	env.Init()
 	os.RemoveAll(testDir)
 
 	t.Run("GitClone Group", func(t *testing.T) {
@@ -218,20 +220,20 @@ func testGitClone(t *testing.T, test gitCloneTest, testDir string) {
 	repoDir := filepath.Join(testDir, test.repoName)
 
 	if test.want.error {
-		TestPanic(t, test.name, func() {
-			GitClone(test.repoName, test.gitURL, repoDir)
+		testc.TestPanic(t, test.name, func() {
+			Clone(test.repoName, test.gitURL, repoDir)
 		})
 
 		return
 	}
 
-	GitClone(test.repoName, test.gitURL, repoDir)
+	Clone(test.repoName, test.gitURL, repoDir)
 
 	_, err := os.Stat(repoDir)
-	CheckTestError(t, err)
+	testc.HandleError(t, err)
 
 	repo, err := git.PlainOpen(repoDir)
-	CheckTestError(t, err)
+	testc.HandleError(t, err)
 
 	headName := GetHeadShortName(repo, test.want.commit, test.want.tag)
 

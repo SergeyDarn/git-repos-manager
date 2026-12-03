@@ -3,11 +3,12 @@ package manager
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
-	"github.com/SergeyDarn/git-repos-manager/utils"
-
-	"github.com/charmbracelet/log"
+	"charm.land/log/v2"
+	"github.com/SergeyDarn/git-repos-manager/env"
+	"github.com/SergeyDarn/git-repos-manager/git"
 )
 
 type cloneRepoTest struct {
@@ -33,10 +34,10 @@ func TestCloneRepo(t *testing.T) {
 		}},
 	}
 
-	utils.InitEnv()
+	env.Init()
 	log.SetLevel(log.ErrorLevel)
 
-	rootReposDir := utils.GetPathRootDir(getReposDir())
+	rootReposDir := getPathRootDir(getReposDir())
 	os.RemoveAll(rootReposDir)
 
 	t.Run("CloneRepos Group", func(t *testing.T) {
@@ -51,6 +52,16 @@ func TestCloneRepo(t *testing.T) {
 	os.RemoveAll(rootReposDir)
 }
 
+func getPathRootDir(path string) string {
+	splitPath := strings.Split(path, string(os.PathSeparator))
+
+	if len(splitPath) == 0 {
+		return ""
+	}
+
+	return splitPath[0]
+}
+
 func testCloneRepo(t *testing.T, test cloneRepoTest) {
 	repoDir := getRepoDir(test.repoName)
 
@@ -58,7 +69,7 @@ func testCloneRepo(t *testing.T, test cloneRepoTest) {
 	if test.want.testGitStatus {
 		cloneRepoWithChanges(t, test, repoDir)
 
-		initialGitStatus = utils.GitDirStatus(repoDir).String()
+		initialGitStatus = git.Status(repoDir).String()
 	}
 
 	cloneRepo(test.repoName, test.repoURL)
@@ -72,7 +83,7 @@ func testCloneRepo(t *testing.T, test cloneRepoTest) {
 		return
 	}
 
-	gitStatus := utils.GitDirStatus(repoDir).String()
+	gitStatus := git.Status(repoDir).String()
 
 	if (initialGitStatus != "") && (gitStatus != initialGitStatus) {
 		t.Fatalf("Expected repo %s that has git changes to preserve them after cloneRepo call", test.repoName)

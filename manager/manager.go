@@ -4,8 +4,10 @@ package manager
 import (
 	"flag"
 
-	"github.com/SergeyDarn/git-repos-manager/utils"
-	"github.com/charmbracelet/log"
+	"charm.land/log/v2"
+	"github.com/SergeyDarn/git-repos-manager/env"
+	"github.com/SergeyDarn/git-repos-manager/git"
+	logc "github.com/SergeyDarn/go-utils/logcolor"
 )
 
 type ReposMap map[string]string
@@ -29,7 +31,7 @@ func GetReposMap() ReposMap {
 func Init(logLevel log.Level) {
 	log.SetLevel(logLevel)
 
-	utils.InitEnv()
+	env.Init()
 
 	showReposStatus := flag.Bool("status", false, "show repos with unsaved git changes")
 	pullRepos := flag.Bool("pull", false, "perform git pull for all repos")
@@ -48,13 +50,13 @@ func Init(logLevel log.Level) {
 	}
 
 	for key, value := range ReadConfigJSON().Repositories {
-		if utils.IsGitURL(value) {
+		if git.IsGitURL(value) {
 			reposMap[key] = value
 		}
 	}
 
 	if len(reposMap) == 0 {
-		utils.LogWarning("no git repos to clone")
+		logc.Warn("no git repos to clone")
 		return
 	}
 
