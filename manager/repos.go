@@ -35,12 +35,12 @@ func ReadConfigJSON() JSONConfig {
 
 func CreateReposDir() {
 	err := os.MkdirAll(getReposDir(), reposDirPermissions)
-	errc.HandleDesc(err, "error when creating repos folder")
+	errc.Handle(err, "error when creating repos folder")
 }
 
 func RemoveReposDir() {
 	err := os.RemoveAll(getReposDir())
-	errc.HandleDesc(err, "error while trying to delete repos folder")
+	errc.Handle(err, "error while trying to delete repos folder")
 	log.Debug(color.Redf("repos folder deleted before cloning"))
 }
 
@@ -89,7 +89,7 @@ func cloneRepo(name string, url string) {
 		return
 	}
 
-	errc.HandleDescf(err, "error while reading repo %s folder", name)
+	errc.Handlef(err, "error while reading repo %s folder", name)
 
 	gitStatus := git.Status(repoDir)
 	if gitStatus.String() != "" {
@@ -105,14 +105,14 @@ func cloneRepo(name string, url string) {
 	}
 
 	err = os.RemoveAll(repoDir)
-	errc.HandleDescf(err, "error while trying to delete repo folder for %s", name)
+	errc.Handlef(err, "error while trying to delete repo folder for %s", name)
 
 	git.Clone(name, url, repoDir)
 }
 
 func PullRepos() {
 	repos, err := os.ReadDir(getReposDir())
-	errc.HandleDesc(err, "error reading repos folder")
+	errc.Handle(err, "error reading repos folder")
 
 	for _, repo := range repos {
 		git.Pull(
@@ -123,7 +123,7 @@ func PullRepos() {
 
 func ShowReposStatus() {
 	repos, err := os.ReadDir(getReposDir())
-	errc.HandleDesc(err, "error reading repos folder")
+	errc.Handle(err, "error reading repos folder")
 	reposWithChanges := []string{}
 
 	for _, repo := range repos {

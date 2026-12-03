@@ -37,7 +37,7 @@ func Init() {
 	}
 
 	err = godotenv.Load(filepath.Join(envRoot, ".env"))
-	errc.HandleDesc(err, "error loading .env file")
+	errc.Handle(err, "error loading .env file")
 }
 
 func GetReposDir() string {

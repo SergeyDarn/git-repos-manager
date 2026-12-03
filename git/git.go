@@ -62,7 +62,7 @@ func Clone(
 	}
 
 	repo, err := git.PlainClone(repoDirPath, false, options)
-	errc.HandleDescf(err, "error while clonning %s", repoLog)
+	errc.Handlef(err, "error while clonning %s", repoLog)
 
 	if commitHash != "" {
 		CheckoutToCommit(repo, repoName, commitHash)
@@ -79,13 +79,13 @@ func Clone(
 
 func Status(dirPath string) git.Status {
 	repo, err := git.PlainOpen(dirPath)
-	errc.HandleDescf(err, "error while trying to open directory in git (GitDirStatus): %s", dirPath)
+	errc.Handlef(err, "error while trying to open directory in git (GitDirStatus): %s", dirPath)
 
 	workTree, err := repo.Worktree()
-	errc.HandleDescf(err, "error while getting workTree (GitDirStatus) for %s", dirPath)
+	errc.Handlef(err, "error while getting workTree (GitDirStatus) for %s", dirPath)
 
 	status, err := workTree.Status()
-	errc.HandleDescf(err, "Error while trying to get git status for %s", dirPath)
+	errc.Handlef(err, "Error while trying to get git status for %s", dirPath)
 
 	return status
 }
@@ -151,7 +151,7 @@ func CheckoutToCommit(
 	}
 
 	workTree, err := repo.Worktree()
-	errc.HandleDescf(err, "error while getting repo %s worktree before checkout", repoName)
+	errc.Handlef(err, "error while getting repo %s worktree before checkout", repoName)
 
 	err = workTree.Checkout(&git.CheckoutOptions{
 		Hash: plumbing.NewHash(commitHash),
@@ -159,7 +159,7 @@ func CheckoutToCommit(
 
 	repoLog := "repo=" + repoName
 	commitLog := "commitHash=" + commitHash
-	errc.HandleDescf(err, "error while trying to checkout repo=%s commitHash=%s", repoLog, commitLog)
+	errc.Handlef(err, "error while trying to checkout repo=%s commitHash=%s", repoLog, commitLog)
 
 	repoColorLog := color.Color(repoLog, repoColor)
 	commitColorLog := color.Color(commitLog, hashColor)
@@ -172,7 +172,7 @@ func IsGitURL(url string) bool {
 
 func GetHeadShortName(repo *git.Repository, isCommit bool, isTag bool) string {
 	head, err := repo.Head()
-	errc.HandleDesc(err, "error while getting repo head (GetHeadShortName)")
+	errc.Handle(err, "error while getting repo head (GetHeadShortName)")
 
 	if isCommit {
 		return head.Hash().String()
@@ -192,16 +192,16 @@ func GetHeadShortName(repo *git.Repository, isCommit bool, isTag bool) string {
 
 func GetHeadTag(repo *git.Repository) *plumbing.Reference {
 	head, err := repo.Head()
-	errc.HandleDesc(err, "error while getting repo head (GetHeadTag)")
+	errc.Handle(err, "error while getting repo head (GetHeadTag)")
 
 	tags, err := repo.Tags()
-	errc.HandleDesc(err, "error while getting repo tags (GetHeadTag)")
+	errc.Handle(err, "error while getting repo tags (GetHeadTag)")
 
 	var headTag *plumbing.Reference
 
 	tags.ForEach(func(tag *plumbing.Reference) error {
 		tagHash, err := repo.ResolveRevision(plumbing.Revision(tag.Name()))
-		errc.HandleDesc(err, "error while resolving revision (GetHeadTag)")
+		errc.Handle(err, "error while resolving revision (GetHeadTag)")
 
 		if *tagHash == head.Hash() {
 			headTag = tag
@@ -291,7 +291,7 @@ func getGitAuth(repoURL string) *ssh.PublicKeys {
 	sshKeyPassword := env.GetSSHKeyPassword()
 
 	auth, err := ssh.NewPublicKeysFromFile("git", sshKeyPath, sshKeyPassword)
-	errc.HandleDesc(err, "error while creating ssh git auth")
+	errc.Handle(err, "error while creating ssh git auth")
 
 	return auth
 }
