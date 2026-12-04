@@ -93,13 +93,13 @@ func Status(dirPath string) git.Status {
 func Pull(dirPath string) {
 	repo, err := git.PlainOpen(dirPath)
 	if err != nil {
-		logc.ErrorDescf(err, "error while trying to open directory in git (GitPull): %s", dirPath)
+		logc.Errorf(err, "error while trying to open directory in git (GitPull): %s", dirPath)
 		return
 	}
 
 	head, err := repo.Head()
 	if err != nil {
-		logc.ErrorDescf(err, "error while getting repo head (GitPull) for %s", dirPath)
+		logc.Errorf(err, "error while getting repo head (GitPull) for %s", dirPath)
 		return
 	}
 
@@ -110,7 +110,7 @@ func Pull(dirPath string) {
 
 	workTree, err := repo.Worktree()
 	if err != nil {
-		logc.ErrorDescf(err, "error while getting workTree (GitPull) for %s", dirPath)
+		logc.Errorf(err, "error while getting workTree (GitPull) for %s", dirPath)
 		return
 	}
 
@@ -123,7 +123,7 @@ func Pull(dirPath string) {
 
 	remotes, err := repo.Remotes()
 	if err != nil {
-		logc.ErrorDescf(err, "error while getting remotes (GitPull) for %s", dirPath)
+		logc.Errorf(err, "error while getting remotes (GitPull) for %s", dirPath)
 		return
 	}
 
@@ -142,7 +142,7 @@ func Pull(dirPath string) {
 	isUptodateErr := errors.Is(err, git.NoErrAlreadyUpToDate)
 
 	if err != nil && !isUptodateErr {
-		logc.ErrorDescf(err, "git pull error for %s", dirPath)
+		logc.Errorf(err, "git pull error for %s", dirPath)
 	} else {
 		logc.Successf("successfull git pull for %s", dirPath)
 	}

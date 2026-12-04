@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	charm.land/lipgloss/v2 v2.1.1
 	charm.land/log/v2 v2.0.1
-	github.com/SergeyDarn/go-utils v1.2.2
+	github.com/SergeyDarn/go-utils v1.3.1
 	github.com/go-git/go-git/v5 v5.16.0
 	github.com/joho/godotenv v1.5.1
 )
