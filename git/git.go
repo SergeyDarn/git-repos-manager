@@ -114,6 +114,13 @@ func Pull(dirPath string) {
 		return
 	}
 
+	status, err := workTree.Status()
+	errc.Handlef(err, "Error while trying to get git status for %s", dirPath)
+	if status.String() != "" {
+		logc.Warnf("%s has unsaved changes. skipping git pull", dirPath)
+		return
+	}
+
 	remotes, err := repo.Remotes()
 	if err != nil {
 		logc.ErrorDescf(err, "error while getting remotes (GitPull) for %s", dirPath)
